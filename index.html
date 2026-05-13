@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz</title>
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+
+    button{
+transition:
+all .22s cubic-bezier(.2,.8,.2,1);
+}
+
+button:hover{
+transform:translateY(-4px);
+}
+
+button:active{
+transform:scale(.98);
+}
+    * {
+      font-family: 'Outfit', sans-serif;
+      transition: all 0.2s ease-out;
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0) }
+      25% { transform: translateX(-10px) }
+      75% { transform: translateX(10px) }
+    }
+
+    .shake {
+      animation: shake 0.3s;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: #e5e7eb;;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #facc15);
+      width: 0%;
+    }
+
+    .feedback-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: rgba(0,0,0,0.85);
+      z-index: 999;
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+
+<body class="h-full bg-white text-black">
+
+
+  <audio id="bg-music" autoplay loop>
+  <source src="musica.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="correct-sound">
+  <source src="acerto.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="wrong-sound">
+  <source src="erro.mp3" type="audio/mpeg">
+</audio>
+
+<!-- EHSS -->
+<div class="fixed top-4 left-4 z-50">
+  <h1 class="text-3xl font-extrabold text-green-400 tracking-widest drop-shadow-lg">
+    HSE
+  </h1>
+</div>
+
+<!-- LOGO -->
+<div class="fixed bottom-4 right-4 z-50">
+  <img 
+    src="tudiz.png"
+    alt="Logo"
+    class="w-20 h-20 object-contain"
+  >
+</div>
+  <div class="min-h-full flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl">
+
+      <header class="text-center mb-8">
+        <h1 class="text-4xl font-extrabold">
+          ⚠️Segurança no trabalho
+        </h1>
+
+        <p class="text-gray-600">
+          Mostre seus conhecimentos
+        </p>
+      </header>
+
+      <div id="score-display" class="text-center mb-4 font-bold"></div>
+
+      <div id="quiz-card" class="bg-white rounded-2xl p-8 border border-gray-300 shadow-2xl">
+
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <p id="question-number" class="text-yellow-400 mb-2"></p>
+
+        <h2 id="question-text" class="text-xl font-bold mb-6"></h2>
+
+        <div id="options" class="space-y-3"></div>
+
+        <button 
+          id="next-btn" 
+          class="hidden mt-6 w-full bg-yellow-400 text-black font-bold py-3 rounded-xl"
+        >
+          Próxima →
+        </button>
+
+      </div>
+
+      <div 
+  id="result-screen" 
+  class="hidden bg-white p-8 rounded-2xl text-center border border-gray-300 shadow-2xl"
+>
+      >
+
+        <h2 class="text-3xl font-bold mb-4">
+          Resultado
+        </h2>
+
+        <p id="final-score" class="text-xl mb-4"></p>
+
+        <p id="performance-message" class="text-gray-400 mb-6"></p>
+
+        <button 
+          id="restart-btn" 
+          class="bg-white text-black px-6 py-3 rounded-xl font-bold"
+        >
+          Recomeçar
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+<script>
+
+  const correctSounds = [
+  "acerto1.mp3",
+  "acerto2.mp3"
+];
+
+const wrongSounds = [
+  "erro1.mp3",
+  "erro2.mp3"
+];
+
+function playRandomSound(list){
+
+let random = Math.floor(Math.random() * list.length);
+
+let audio = new Audio(list[random]);
+
+audio.play();
+
+}
+
+const questions = [
+
+
+{
+q:"O que é Segurança do Trabalho e quem é responsável?",
+options:[
+"É a segurança do prédio e o líder é responsável",
+"Conjuntos de medidas que visam promover a proteção do trabalhador. E todos somos responsáveis",
+"São normas que só atrapalham e ninguém é responsável"
+],
+answer:1
+},
+
+{
+q:"Exemplo de Condição Insegura?",
+options:[
+"As duas alternativas acima são exemplos de Condição Insegura",
+"Parte do equipamento com rebarba que pode causar um corte",
+"Vazamento de vapor ou água quente"
+],
+answer:0
+},
+
+{
+q:"Exemplo de Quase acidente – Near Miss?",
+options:[
+"Tropeçou na bobina de filme stretch que estava no chão e quase caiu",
+"As duas alternativas acima são exemplos de Quase Acidente",
+"Quase corte na rebarba que tinha no equipamento"
+],
+answer:1
+},
+
+{
+q:"Como fazer o PPA - Pare Pense e Atue?",
+options:[
+"Só preencher e não precisa avaliar o risco",
+"Ir até o equipamento, entender como vai ser feita a atividade, avaliar o risco e propor medidas para eliminar ou diminuir o risco que possa gerar um acidente",
+"Não tem necessidade de fazer o PPA"
+],
+answer:1
+},
+
+{
+q:"O que significa EPI?",
+options:[
+"Elemento Preferido Invisível",
+"Equipamento de Produção Individual",
+"Equipamento de Proteção Individual"
+],
+answer:2
+},
+
+{
+q:"São exemplos de Equipamentos de Proteção Individual – EPI?",
+options:[
+"Luvas, porta, escada e óculos de proteção",
+"Protetor auricular, luvas, capacete com jugular, calçado com biqueira e óculos de proteção",
+"Sapato, cadeira, paleteira manual, palete e capacete"
+],
+answer:1
+},
+
+{
+q:"O que é acidente de trabalho?",
+options:[
+"É quando acontece uma lesão quando estou no momento de laser",
+"É o acidente que ocorre quando estou em casa",
+"É o acidente que ocorre quando o funcionário está a serviço da empresa"
+],
+answer:2
+},
+
+{
+q:"O que fazer em casos de emergência. Ex.: incêndio?",
+options:[
+"Ignorar a emergência pois preciso produzir",
+"Seguir as orientações dos Brigadistas e líderes para fazer a evacuação",
+"Sair correndo de onde eu estou trabalhando"
+],
+answer:1
+},
+
+{
+q:"O que é risco?",
+options:[
+"Toda situação que está segura e não provoca acidente",
+"Toda situação que favorece a ocorrência de acidentes ou lesões",
+"É um tipo de equipamento de proteção individual"
+],
+answer:1
+},
+
+{
+q:"Como eu utilizo o LOTO?",
+options:[
+"Só um cadeado é suficiente para todas as pessoas envolvidas",
+"Deve haver um cadeado e um cartão para cada energia perigosa presente na máquina e para cada pessoa exposta no trabalho",
+"Não precisa bloquear as energias perigosas"
+],
+answer:1
+},
+
+{
+q:"Como devo fazer a aplicação de LOTO, quando há duas energias perigosas para bloquear (elétrica e pneumática)?",
+options:[
+"Bloqueando uma energia perigosa é suficiente",
+"Só desligar a máquina",
+"Colocar os cadeados laranjas nos bloqueios de energia (elétrica e pneumático), colocar as chaves dos cadeados laranja na caixa de grupo e após eu devo colocar meu cadeado vermelho na caixa (chave do cadeado vermelho fica comigo)"
+],
+answer:2
+},
+
+{
+q:"São regras para a realização de um Ajuste Menor em uma máquina, que não precisa aplicar LOTO:",
+options:[
+"Sem desligar a máquina fazer a intervenção",
+"A máquina deve estar em operação normal (não em limpeza ou manutenção) e o ajuste deve ser feito somente por uma pessoa. O ajuste deve ser uma atividade rotineira e repetitiva. Devo ter pelo menos dois métodos para interromper a energia perigosa, além disso, não devo cruzar a linha de fogo",
+"Colocar as mãos nos pontos de maior risco"
+],
+answer:1
+},
+
+{
+q:"São exemplos de comportamentos seguros?",
+options:[
+"As alternativas a e b estão corretas",
+"Realizar avaliação dos riscos antes do início das atividades",
+"Manter mãos e partes do corpo afastada do movimento de máquinas equipamentos"
+],
+answer:0
+},
+
+{
+q:"É uma Condição Insegura - CI?",
+options:[
+"Fui abordado e orientado de como executar atividade de forma segura",
+"Tesoura quebrada no pilar em frente a Tecnor",
+"Sofri uma queda enquanto descia a escada"
+],
+answer:1
+},
+
+{
+q:"O que é Simulado de Abandono de Emergência?",
+options:[
+"É sair correndo sem se preocupar no que está acontecendo",
+"É abandonar o trabalho e ir para casa",
+"É um treinamento prático cujo objetivo é ensinar os funcionários a saírem de dentro da empresa em caso de emergência"
+],
+answer:2
+},
+
+{
+q:"Como devo transitar nas escadas?",
+options:[
+"Posso subir e descer correndo",
+"Devagar, olhando onde pisa, sem correr e usar o corrimão para subir e descer",
+"Não precisa usar o corrimão"
+],
+answer:1
+},
+
+{
+q:"É um Quase Acidente – Near Miss?",
+options:[
+"Fui abordado e orientado de como executar atividade de forma segura",
+"Tesoura quebrada no pilar em frente a Tecnor",
+"Resvalei e quase sofri uma queda quando escorreguei no piso que estava molhado"
+],
+answer:2
+},
+
+{
+q:"Para usar o celular, como devo proceder?",
+options:[
+"No deslocamento posso usar o celular",
+"Quando eu estiver operando a máquina posso usar o celular",
+"Parar em um lugar seguro para digitar ou ler mensagens"
+],
+answer:2
+},
+
+{
+q:"Por que é utilizado o abafador (protetor concha)?",
+options:[
+"Para proteger os olhos",
+"Proteger audição",
+"Para enfeitar o capacete"
+],
+answer:1
+},
+
+{
+q:"O que devo fazer com os EPI’s que estão danificados?",
+options:[
+"Jogar ele no lixo",
+"Ignorar e continuar usando",
+"Solicitar ao líder a requisição para a troca e levar o EPI danificado para devolver no Almoxarifado"
+],
+answer:2
+},
+
+{
+q:"Nome de três ferramentas de Segurança que é utilizado para prevenção de acidentes?",
+options:[
+"Tesoura, chave de fenda e martelo",
+"Condição Insegura, Conversa de Segurança, PPA – Pare Pense e Atue",
+"Alicate, paleteira manual e suporte de caixas"
+],
+answer:1
+},
+
+{
+q:"É uma Conversa de Segurança?",
+options:[
+"Resvalei e quase sofri uma queda quando escorreguei no piso que estava molhado",
+"Fui abordado e orientado de como executar atividade de forma segura",
+"Tesoura quebrada no pilar em frente a Tecnor"
+],
+answer:1
+},
+
+{
+q:"Quando ocorre um acidente ou lesão, como devo proceder?",
+options:[
+"Avisar o líder somente depois de dois a três dias",
+"Avisar o líder imediatamente e procurar atendimento na Sala de Enfermagem",
+"Não precisa aviar ninguém, pois sou maior de idade"
+],
+answer:1
+},
+
+{
+q:"Quando eu recebo uma orientação de segurança, pois estou fazendo alguma atividade que me coloca em risco. Como devo agir?",
+options:[
+"Fazer errado novamente só de birra",
+"Aceitar a orientação, pois é para minha segurança",
+"Ficar bravo e xingar o meu colega"
+],
+answer:1
+},
+
+{
+q:"Qual situação representa um comportamento inseguro no ambiente de trabalho?",
+options:[
+"Associado sem o EPI durante a atividade",
+"Iluminação insuficiente",
+"Piso molhado e sem sinalização"
+],
+answer:0
+},
+
+{
+q:"Qual é o principal objetivo do PPA – Pare Pense e Atue?",
+options:[
+"Aumentar a produtividade",
+"Reduzir custos de produção",
+"Identificar perigos e definir medidas preventivas"
+],
+answer:2
+},
+
+{
+q:"Qual é a função do DDS (Diálogo Diário de Segurança)?",
+options:[
+"Reforçar práticas seguras",
+"Registrar ponto dos funcionários",
+"Não tem objetivo nenhum"
+],
+answer:0
+},
+
+{
+q:"Qual alternativa representa uma condição insegura?",
+options:[
+"Cabo elétrico desencapado no local de trabalho",
+"Funcionário sem capacete",
+"Trabalhador distraído"
+],
+answer:0
+},
+
+{
+q:"Na movimentação manual de paletes, qual é prática segura?",
+options:[
+"Derrubar o palete no chão",
+"Manusear o palete sozinho",
+"Manusear o palete em duas pessoas e usando a luva multitato"
+],
+answer:2
+},
+
+{
+q:"O que significa a sigla EPC na segurança do trabalho?",
+options:[
+"Elemento de Proteção Corporal",
+"Equipamento de Proteção Coletiva",
+"Equipamento Padrão de Controle"
+],
+answer:1
+},
+
+{
+q:"Qual é a principal finalidade do bloqueio de energia (LOTO)?",
+options:[
+"Evitar acionamentos inesperados de máquinas",
+"Melhorar desempenho do equipamento",
+"Reduzir tempo de parada"
+],
+answer:0
+},
+
+{
+q:"Qual fator aumenta significativamente o risco de acidentes de trabalho?",
+options:[
+"Uso correto dos equipamentos de proteção individual - EPI",
+"Excesso de autoconfiança e distração",
+"Organização do ambiente"
+],
+answer:1
+},
+
+{
+q:"O uso de ferramentas improvisadas pode causar:",
+options:[
+"Nenhum impacto significativo",
+"Apenas perda de produtividade",
+"Acidentes graves e falhas operacionais"
+],
+answer:2
+},
+
+{
+q:"Qual é a atitude correta ao identificar uma situação de risco grave e iminente?",
+options:[
+"Interromper a atividade e comunicar o líder imediatamente",
+"Continuar o trabalho normalmente",
+"Aguardar o final do expediente"
+],
+answer:0
+},
+
+
+];
+
+// EMBARALHA AS PERGUNTAS
+questions.sort(() => Math.random() - 0.5);
+
+// EMBARALHA AS RESPOSTAS
+questions.forEach(q => {
+  shuffleAnswers(q);
+});
+
+function shuffleAnswers(question){
+
+let correctAnswer = question.options[question.answer];
+
+let shuffled = [...question.options].sort(() => Math.random() - 0.5);
+
+question.options = shuffled;
+
+question.answer = shuffled.indexOf(correctAnswer);
+
+}
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function renderQuestion(){
+
+answered = false;
+
+let q = questions[current];
+
+document.getElementById('progress-fill').style.width =
+(current/questions.length*100)+"%";
+
+document.getElementById('question-number').innerText =
+`Questão ${current+1} / ${questions.length}`;
+
+document.getElementById('question-text').innerText = q.q;
+
+document.getElementById('score-display').innerText =
+`Pontuação: ${score}`;
+
+let c = document.getElementById('options');
+
+c.innerHTML = '';
+
+q.options.forEach((opt,i)=>{
+
+let b = document.createElement('button');
+
+b.className =
+'w-full text-left p-4 rounded-2xl bg-white border border-gray-200 text-black shadow-sm hover:shadow-xl hover:border-yellow-400 hover:bg-yellow-50 hover:-translate-y-1 active:scale-[0.98]';
+
+b.innerText = opt;
+
+b.onclick = ()=>selectAnswer(i,b);
+
+c.appendChild(b);
+
+});
+
+document.getElementById('next-btn').classList.add('hidden');
+
+}
+
+function selectAnswer(i,btn){
+
+if(answered) return;
+
+answered = true;
+
+let correct = questions[current].answer;
+
+let all = document.getElementById('options').children;
+
+Array.from(all).forEach(b=>b.disabled=true);
+
+if(i===correct){
+
+score++;
+
+playRandomSound(correctSounds);
+
+btn.style.background="#22c55e";
+
+showFeedback(true);
+
+}else{
+
+  playRandomSound(wrongSounds);
+
+btn.style.background="#ef4444";
+
+all[correct].style.background="#22c55e";
+
+showFeedback(false);
+
+}
+
+document.getElementById('next-btn').classList.remove('hidden');
+
+}
+
+function showFeedback(ok){
+
+if(ok){
+
+for(let i=0;i<60;i++){
+
+let c=document.createElement('div');
+
+c.className='confetti';
+
+c.style.left=Math.random()*100+'vw';
+
+c.style.background=
+`hsl(${Math.random()*360},100%,50%)`;
+
+c.style.animationDuration=
+(Math.random()*1+1)+'s';
+
+document.body.appendChild(c);
+
+setTimeout(()=>c.remove(),2000);
+
+}
+
+}else{
+
+document.body.classList.add('shake');
+
+setTimeout(()=>document.body.classList.remove('shake'),300);
+
+}
+
+let d=document.createElement('div');
+
+d.className='feedback-overlay';
+
+d.innerHTML = `
+<img 
+  src="${ok ? 'acertou.jpg' : 'errou.jpg'}"
+  class="w-72 animate-bounce drop-shadow-2xl"
+>
+`;
+
+document.body.appendChild(d);
+
+setTimeout(()=>d.remove(),1000);
+
+}
+
+document.getElementById('next-btn').onclick=()=>{
+current++;
+
+if(current>=questions.length){
+
+document.getElementById('quiz-card').classList.add('hidden');
+
+document.getElementById('result-screen').classList.remove('hidden');
+
+document.getElementById('final-score').innerText=
+`${score} / ${questions.length}`;
+
+let p=(score/questions.length)*100;
+
+let msg=
+p==100
+?"Nível especialista 🔥"
+:p>=70
+?"Bom nível 👍"
+:"Precisa melhorar ⚠️";
+
+document.getElementById('performance-message').innerText=msg;
+
+}else{
+
+renderQuestion();
+
+}
+
+};
+
+document.getElementById('restart-btn').onclick=()=>{
+
+current=0;
+
+score=0;
+
+document.getElementById('result-screen').classList.add('hidden');
+
+document.getElementById('quiz-card').classList.remove('hidden');
+
+renderQuestion();
+
+};
+
+renderQuestion();
+
+</script>
+
+</body>
+</html>
